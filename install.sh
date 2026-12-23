@@ -5,7 +5,7 @@
 #   3. Adds a Shopping icon to your own Applications folder, then opens the welcome page.
 set -eu
 FROM="${SHOPPING_FROM:-https://nsxo.github.io/shopping-assistant}"
-SUM="e22c634650ec84b8154a6d7f859892ae240aaf7a39d6e508044075a5701c764e"
+SUM="13c9f7720cddc1e567af0605c9e35e5b74f3150280e9064d56c8d59ccfb2d2cf"
 DEST="${SHOPPING_DEST:-$HOME/Shopping Assistant}"
 APPS="${SHOPPING_APPS:-$HOME/Applications}"
 stop() { print -u2 "\nNot installed: $1"; exit 1; }
