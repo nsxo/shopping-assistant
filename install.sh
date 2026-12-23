@@ -5,7 +5,7 @@
 #   3. Adds a Shopping icon to your own Applications folder, then opens the welcome page.
 set -eu
 FROM="${SHOPPING_FROM:-https://nsxo.github.io/shopping-assistant}"
-SUM="ee4f397fefb13b303572ae6a1c4efc9c291a8ba01eb3b9edaa6626fb77d52999"
+SUM="8ebec8b56741262623c73bd166c473daf2ae5d4dfb4c409f9e59f52e81d0cb2e"
 DEST="${SHOPPING_DEST:-$HOME/Shopping Assistant}"
 APPS="${SHOPPING_APPS:-$HOME/Applications}"
 stop() { print -u2 "\nNot installed: $1"; exit 1; }
@@ -29,17 +29,11 @@ mkdir -p "$DEST/reports" "$APPS"
 ditto "$work/new" "$DEST"
 chmod +x "$DEST/Shopping.command"
 
-# The icon is made on this Mac, and only opens Shopping.command.
-app="$APPS/Shopping.app"
-if [[ ! -e "$app" || -f "$app/Contents/Resources/shopping-assistant" ]]; then
-  osacompile -o "$work/Shopping.app" -e 'on run' -e "do shell script \"open \" & quoted form of \"${${DEST//\\/\\\\}//\"/\\\"}/Shopping.command\"" -e 'end run' >/dev/null 2>&1 || stop "the Shopping icon could not be made. You can still double-click Shopping.command in \"$DEST\"."
-  plutil -remove CFBundleIconName "$work/Shopping.app/Contents/Info.plist" 2>/dev/null || true
-  touch "$work/Shopping.app/Contents/Resources/shopping-assistant"
-  cp "$DEST/.claude/skills/shopping/icon.icns" "$work/Shopping.app/Contents/Resources/applet.icns"
-  /bin/rm -f "$work/Shopping.app/Contents/Resources/Assets.car"
-  codesign --force -s - "$work/Shopping.app" 2>/dev/null || true
-  ditto "$work/Shopping.app" "$app"
+# The icon is made on this Mac. It starts the helper with no window.
+if zsh "$DEST/.claude/skills/shopping/scripts/icon.sh" "$DEST" "$APPS"; then
+  print "\nDone. To open it later, press Command-Space and type Shopping."
+  [[ -n "${SHOPPING_NO_OPEN:-}" ]] || open "$APPS/Shopping.app"
+else
+  print "\nDone, but without an icon. To open it, double-click Shopping.command in \"$DEST\"."
+  [[ -n "${SHOPPING_NO_OPEN:-}" ]] || open "$DEST/Shopping.command"
 fi
-
-print "\nDone. To open it later, press Command-Space and type Shopping."
-[[ -n "${SHOPPING_NO_OPEN:-}" ]] || open "$DEST/Shopping.command"
