@@ -5,16 +5,12 @@
 #   3. Adds a Shopping icon to your own Applications folder, then opens the welcome page.
 set -eu
 FROM="${SHOPPING_FROM:-https://nsxo.github.io/shopping-assistant}"
-SUM="8ebec8b56741262623c73bd166c473daf2ae5d4dfb4c409f9e59f52e81d0cb2e"
+SUM="56b4533aa7b978b23e543dac41a1e9e5389d7b8262b0415f22cb66b4d5723f96"
 DEST="${SHOPPING_DEST:-$HOME/Shopping Assistant}"
 APPS="${SHOPPING_APPS:-$HOME/Applications}"
 stop() { print -u2 "\nNot installed: $1"; exit 1; }
 
 [[ "$(uname)" == Darwin ]] || stop "this needs a Mac."
-if ! xcode-select -p >/dev/null 2>&1 && ! [[ -x /opt/homebrew/bin/python3 || -x /usr/local/bin/python3 ]]; then
-  xcode-select --install >/dev/null 2>&1 || true
-  stop "your Mac needs Apple's free developer tools first. A window just opened: press Install, wait for it to finish, then do this again."
-fi
 
 work="$(mktemp -d /tmp/shopping-install.XXXXXX)"
 trap '/bin/rm -rf -- "$work"' EXIT
@@ -27,6 +23,21 @@ mkdir "$work/new" && unzip -q "$work/a.zip" -d "$work/new"
 print "Copying to $DEST"
 mkdir -p "$DEST/reports" "$APPS"
 ditto "$work/new" "$DEST"
+
+# A Mac without Python gets a private copy inside the folder (python-build-standalone, from GitHub). Nothing else on the Mac changes.
+if [[ -n "${SHOPPING_OWN_PYTHON:-}" ]] || ! { xcode-select -p >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/python3 || -x /usr/local/bin/python3 ]] }; then
+  if ! "$DEST/.python/bin/python3" -c '' 2>/dev/null; then
+    print "Adding Python (22 MB)..."
+    case "$(uname -m)" in
+      arm64) chip=aarch64 want=d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8 ;;
+      *) chip=x86_64 want=f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0 ;;
+    esac
+    curl -fsSL "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-$chip-apple-darwin-install_only_stripped.tar.gz" -o "$work/p.tgz" || stop "Python did not download. Check your internet connection and try again."
+    [[ "$(shasum -a 256 "$work/p.tgz" | cut -d' ' -f1)" == "$want" ]] || stop "the Python download is not the expected file, so it was thrown away. Try again."
+    mkdir "$work/py" && tar -xzf "$work/p.tgz" -C "$work/py"
+    ditto "$work/py/python" "$DEST/.python"
+  fi
+fi
 chmod +x "$DEST/Shopping.command"
 
 # The icon is made on this Mac. It starts the helper with no window.
